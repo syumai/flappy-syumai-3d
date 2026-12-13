@@ -10,7 +10,7 @@
 
 ## 開発
 
-Node.js 24.11 以降の 24 系と pnpm 12.26.0 を想定しています。Vite+ はプロジェクトに含めています。
+Node.js 24.22 以降の 24 系と pnpm 12.26.0 を想定しています。Vite+ と Cloudflare CLI はプロジェクトに含めています。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -27,7 +27,7 @@ pnpm dev
 
 ## Cloudflare への公開
 
-[cloudflare.config.ts](cloudflare.config.ts) で Worker 名を `flappy-syumai-3d`、カスタムドメインを `flappy3d.syum.ai` に設定しています。Vite+ でビルドした後、Cloudflare CLI (`cf`) で公開します。cf が内部で使う Wrangler の配信対象を [wrangler.config.ts](wrangler.config.ts) で `dist/` に限定しています。
+[cloudflare.config.ts](cloudflare.config.ts) で Worker 名を `flappy-syumai-3d`、カスタムドメインを `flappy3d.syum.ai` に設定しています。Vite+ でビルドした後、`cf deploy ./dist` で静的ファイルを直接公開します。
 
 `syum.ai` ゾーンを管理するアカウントで cf にログインし、対象ホスト名が既存のサービスで使われていないことを確認してください。
 

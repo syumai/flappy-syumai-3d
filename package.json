@@ -8,13 +8,12 @@
     "preview": "vp preview",
     "test": "node --test src/*.test.js",
     "check": "vp check",
-    "deploy:check": "vp build && cf deploy --dry-run",
-    "deploy": "vp build && cf deploy"
+    "deploy:check": "vp build && cf deploy ./dist --dry-run",
+    "deploy": "vp build && cf deploy ./dist"
   },
   "devDependencies": {
-    "cf": "1.0.0-beta.17",
-    "vite-plus": "1.2.0",
-    "wrangler": "4.151.0"
+    "cf": "1.1.0",
+    "vite-plus": "1.2.0"
   },
   "packageManager": "pnpm@12.26.0"
 }
