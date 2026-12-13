@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { playerHeight, renderScale, ringHeight, ringPose, sceneryPose } from "./world.js";
+import { courseHeight, renderScale, ringPose, sceneryPose } from "./world.js";
 import { BODY, SPACING } from "./flight.js";
 
 test("nearby scenery grows and moves outwards faster than distant scenery", () => {
@@ -20,8 +20,8 @@ test("passing scenery reappears gradually in the distance", () => {
 });
 
 test("a cleared hoop keeps approaching at course speed while fading", () => {
-  const target = { z: 11, y: 1 };
-  const pose = (delta) => ringPose(target, { distance: target.z + delta, y: 0.5 });
+  const target = { z: 11, y: 1, radius: 2.05 };
+  const pose = (delta) => ringPose(target, target.z + delta);
   const crossing = pose(0);
   assert.equal(crossing.opacity, 1);
   for (const speed of [8, 14]) {
@@ -40,19 +40,24 @@ test("a cleared hoop keeps approaching at course speed while fading", () => {
 
 test("the visible gap at the scoring plane matches the hitbox at every altitude", () => {
   for (const radius of [2.05, 1.35]) {
-    for (const target of [-1.9, 0, 1.9]) {
-      for (const delta of [-radius + BODY, 0, radius - BODY]) {
-        const y = target + delta;
-        const gap = playerHeight(y) - ringHeight(target, y, 0);
-        assert.ok(Math.abs(gap - delta) < 1e-10);
+    for (const y of [-1.9, 0, 1.9]) {
+      const ring = ringPose({ y, z: 11, radius }, 11);
+      for (const side of [-1, 1]) {
+        const limit = y + side * (radius - BODY);
+        const gap = (altitude) => Math.abs(courseHeight(altitude) - ring.y) + BODY - ring.radius;
+        assert.ok(Math.abs(gap(limit)) < 1e-10);
+        assert.ok(gap(limit - side * 0.01) < 0);
+        assert.ok(gap(limit + side * 0.01) > 0);
       }
     }
   }
 });
 
-test("flaps cannot move distant rings", () => {
-  for (const remaining of [SPACING, SPACING * 2, SPACING * 3]) {
-    assert.equal(ringHeight(1, -2, remaining), ringHeight(1, 2, remaining));
+test("approaching and fading rings stay at their course altitude", () => {
+  const target = { y: -1.4, radius: 1.35, z: 40 };
+  for (const remaining of [SPACING * 2, SPACING, 4, 0.01, 0, -1.5]) {
+    const pose = ringPose(target, target.z - remaining);
+    assert.equal(pose.y, courseHeight(target.y));
   }
 });
 

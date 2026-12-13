@@ -1,7 +1,7 @@
 import { syumai } from "./syumai.js";
 import { mesh, renderer, TAU } from "./mesh.js";
 import * as models from "./models.js";
-import { BODY, SPACING } from "./flight.js";
+import { BODY } from "./flight.js";
 import { drawMilestone } from "./milestones.js";
 
 export function renderScale(width, height, pixelRatio) {
@@ -13,25 +13,21 @@ export function renderScale(width, height, pixelRatio) {
 
 const playerDepth = 6.7;
 
-// Retain the original vertical travel and relative clearance at the scoring plane.
-// Only the next ring needs to reflect the player's altitude as it approaches.
-export function playerHeight(y) {
-  return y * 0.5 - 1.32;
+// Project every altitude from the same fixed viewpoint.
+const altitudeScale = 0.5;
+
+export function courseHeight(y) {
+  return y * altitudeScale - 1.32;
 }
 
-export function ringHeight(targetY, playerY, remaining) {
-  const t = Math.min(1, Math.max(0, 1 - remaining / SPACING));
-  const near = t * t * (3 - 2 * t);
-  return playerHeight(targetY) + (targetY - playerY) * 0.5 * near;
-}
-
-// Use the same course coordinate on both sides of the scoring plane.
-export function ringPose(target, flight) {
-  const remaining = target.z - flight.distance;
+export function ringPose(target, distance) {
+  const remaining = target.z - distance;
   const fade = Math.max(0, Math.min(1, -remaining / 3));
   return {
     depth: playerDepth + remaining,
-    y: ringHeight(target.y, flight.y, remaining),
+    y: courseHeight(target.y),
+    // The avatar keeps its size. Scale only the clearance for its center.
+    radius: BODY + (target.radius - BODY) * altitudeScale,
     opacity: 1 - fade * fade * (3 - 2 * fade),
   };
 }
@@ -209,11 +205,11 @@ export function world(canvas) {
       // Scenery must never hide a distant ring.
       gpu.beginForeground();
       for (const target of flight.rings) {
-        const pose = ringPose(target, flight);
+        const pose = ringPose(target, flight.distance);
         if (pose.depth > 51) break;
-        ring(0, pose.y, pose.depth, target.radius);
+        ring(0, pose.y, pose.depth, pose.radius);
       }
-      const y = playerHeight(flight.y);
+      const y = courseHeight(flight.y);
       const turn = Math.min(1, age / 0.52);
       hero(
         0,
@@ -229,7 +225,7 @@ export function world(canvas) {
         const f = p.age / p.life;
         bubble(
           p.vx * p.age,
-          y + (p.y - flight.y) + p.vy * p.age - 0.28,
+          courseHeight(p.y) + p.vy * p.age - 0.28,
           playerDepth - 0.12 - p.age * 3,
           (1 - f) * 0.145,
         );
@@ -284,8 +280,8 @@ export function world(canvas) {
     }
     // Draw the transparent hoop after all opaque geometry.
     if (flight && passed) {
-      const pose = ringPose(passed, flight);
-      if (pose.opacity > 0) ring(0, pose.y, pose.depth, passed.radius, 0, 0, 0, pose.opacity);
+      const pose = ringPose(passed, flight.distance);
+      if (pose.opacity > 0) ring(0, pose.y, pose.depth, pose.radius, 0, 0, 0, pose.opacity);
       else passed = null;
     }
   }
