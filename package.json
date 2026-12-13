@@ -1,0 +1,19 @@
+{
+  "name": "flappy-syumai-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "test": "node --test src/*.test.js",
+    "check": "vp check",
+    "deploy:check": "vp build && wrangler deploy --dry-run",
+    "deploy": "vp build && wrangler deploy"
+  },
+  "devDependencies": {
+    "vite-plus": "1.2.0",
+    "wrangler": "4.151.0"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "flappy-syumai-3d",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": false,
+  "routes": [{ "pattern": "flappy3d.syum.ai", "custom_domain": true }],
+  "assets": { "directory": "./dist" },
+}

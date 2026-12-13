@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 224">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff995"/><stop offset=".43" stop-color="#ffe34a"/><stop offset="1" stop-color="#ffac17"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".53" stop-color="white"/><stop offset="1" stop-color="#bceefe"/>
+    </linearGradient>
+    <path id="a" fill-rule="evenodd" d="M0 74L16 5Q17 0 22 0H46Q51 0 52 5L67 74Q68 78 64 78H46L43 64H23L20 78H3Q-1 78 0 74ZM25 48H41L33 16Z"/>
+    <path id="p" fill-rule="evenodd" d="M0 78V2Q12 -1 30 0Q61 1 60 29Q59 55 24 54V78ZM23 17V37Q39 38 39 27Q39 16 23 17"/>
+    <path id="y" d="M0 2L24 0L34 30L45 0L67 2L45 50V78H22V50Z"/>
+    <g id="flappy" transform="translate(63 26) scale(.93 .89)">
+      <path transform="rotate(-5 22 42)" d="M0 78V0H55V18H23V33H50V51H23V78Z"/>
+      <path transform="translate(60 -3) rotate(-2)" d="M0 0H23V58H49V78H0Z"/>
+      <use xlink:href="#a" transform="translate(118 -7)"/>
+      <use xlink:href="#p" transform="translate(194 -8) rotate(2)"/>
+      <use xlink:href="#p" transform="translate(262 -6) rotate(4)"/>
+      <use xlink:href="#y" transform="translate(329 -3) rotate(6)"/>
+    </g>
+    <g id="syumai" transform="translate(22 106) scale(.976 1.05)">
+      <path transform="rotate(-5 34 40)" d="M55 5L51 23Q35 16 26 19Q19 23 29 27C46 32 61 34 59 55Q56 88 0 75L3 55Q30 65 35 57C40 49 0 53 0 26Q1 -8 55 5Z"/>
+      <use xlink:href="#y" transform="translate(61 -2) rotate(-3)"/>
+      <path transform="translate(135 -5) rotate(-1)" d="M0 0H23V46Q23 60 32 60Q41 60 41 46V0H64V47Q64 80 32 80Q0 80 0 47Z"/>
+      <path transform="translate(209 -7) rotate(1)" d="M0 78L3 0H29L40 34L51 0H77L80 78H58L57 35L46 68H34L22 35L21 78Z"/>
+      <use xlink:href="#a" transform="translate(298 -5) rotate(3)"/>
+      <path transform="translate(372 -1) rotate(5)" d="M0 0H24V78H0Z"/>
+    </g>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round" transform="rotate(-4 260 110) skewX(-3) translate(7)">
+    <g stroke="#18344e" stroke-width="24" fill="#18344e">
+      <use xlink:href="#flappy" y="8"/><use xlink:href="#flappy"/>
+      <use xlink:href="#syumai" y="10"/><use xlink:href="#syumai"/>
+    </g>
+    <g stroke-width="3.6">
+      <use xlink:href="#flappy" fill="#ef670e" stroke="#ef670e" y="7"/>
+      <use xlink:href="#flappy" fill="url(#sun)" stroke="url(#sun)"/>
+      <use xlink:href="#syumai" stroke="#18344e" stroke-width="22" fill="#18344e"/>
+      <use xlink:href="#syumai" fill="#51b7ed" stroke="#51b7ed" y="8"/>
+      <use xlink:href="#syumai" fill="url(#ice)" stroke="url(#ice)"/>
+    </g>
+    <g transform="translate(401 94) rotate(12 48 43)">
+      <rect x="0" y="7" width="98" height="83" rx="21" fill="#a6263e" stroke="#18344e" stroke-width="15"/>
+      <rect width="98" height="81" rx="21" fill="#ff5137" stroke="#18344e" stroke-width="8"/>
+      <path d="M12 19Q14 10 24 10H67" stroke="#ffb071" stroke-width="4" fill="none"/>
+      <path fill="#fff8dc" stroke="#fff8dc" stroke-width="2.5" fill-rule="evenodd" d="M15 21Q48 14 46 31Q45 39 38 40Q50 44 45 55Q39 67 13 61L15 52Q37 56 33 48Q32 45 21 46V37Q35 37 33 31Q32 27 16 30ZM53 20Q87 15 85 41Q85 66 53 62ZM64 29V53Q74 53 74 41Q74 29 64 29Z"/>
+    </g>
+  </g>
+</svg>

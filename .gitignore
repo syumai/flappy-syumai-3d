@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.wrangler/
+.DS_Store
+.dev.vars*
+.env*
+.pnpm-store/
+generated_images/
