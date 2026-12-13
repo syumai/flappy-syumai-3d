@@ -20,9 +20,20 @@ export function playerHeight(y) {
 }
 
 export function ringHeight(targetY, playerY, remaining) {
-  const t = Math.max(0, 1 - remaining / SPACING);
+  const t = Math.min(1, Math.max(0, 1 - remaining / SPACING));
   const near = t * t * (3 - 2 * t);
   return playerHeight(targetY) + (targetY - playerY) * 0.5 * near;
+}
+
+// Use the same course coordinate on both sides of the scoring plane.
+export function ringPose(target, flight) {
+  const remaining = target.z - flight.distance;
+  const fade = Math.max(0, Math.min(1, -remaining / 3));
+  return {
+    depth: playerDepth + remaining,
+    y: ringHeight(target.y, flight.y, remaining),
+    opacity: 1 - fade * fade * (3 - 2 * fade),
+  };
 }
 
 export function world(canvas) {
@@ -71,7 +82,7 @@ export function world(canvas) {
     }
   }
 
-  function draw(t, dt, flight, age) {
+  function draw(t, dt, flight, age, reducedMotion = false) {
     const title = !flight;
     const compact = aspect < 0.95;
     const focal = title ? 1 : Math.min(0.98, 0.56 + 0.44 * aspect);
@@ -82,21 +93,29 @@ export function world(canvas) {
       const k = d / focal;
       fn((u - 0.5) * aspect * k, (0.5 - v - offset * 0.5) * k, d, r * k, yaw, rx, rz);
     }
-    const drift = title ? 0.006 * Math.sin(t * 0.56) : 0;
+    const skyTime = reducedMotion ? 0 : t;
+    const drift = 0.006 * Math.sin(skyTime * 0.56);
     for (let i = 0; i < 12; i++) {
       const side = i % 2 ? 1 : -1;
       const row = Math.floor(i / 2);
       const h = 0.53 + 0.037 * row + 0.081 * Math.sin(57 * i + 2);
-      const x = 0.5 + side * (0.53 - 0.077 * row + 0.032 * Math.sin((title ? t * 0.058 : 0) + i));
+      const x = 0.5 + side * (0.53 - 0.077 * row + 0.032 * Math.sin(skyTime * 0.058 + i));
       at(clouds[i % 3], x, h + drift, 27 + row * 2, 0.061 + 0.023 * Math.cos(5 * i));
     }
-    // Keep the cloud banks still throughout play.
+    // Let individual clouds drift without scrolling the entire view.
     for (let i = 0; i < 10; i++) {
       const side = i % 2 ? 1 : -1;
       const r = 0.098 + 0.027 * Math.sin(i);
       const x = 0.57 - (i >> 1) * 0.126;
       const y = 0.953 - 0.045 * Math.cos(i * 2.6) - 0.1 * x;
-      at(clouds[i % 3], 0.5 + side * x + drift, y + drift, (title ? 9 : 22) + i * 0.67, r);
+      const breeze = title ? drift : 0.016 * Math.sin(skyTime * 0.31 + i);
+      at(
+        clouds[i % 3],
+        0.5 + side * x + breeze,
+        y + side * breeze * 0.3,
+        (title ? 9 : 22) + i * 0.67,
+        r,
+      );
     }
     if (title) {
       // Floating temple gardens and pairs of suspended festival lanterns.
@@ -146,7 +165,7 @@ export function world(canvas) {
         at(
           islands[side + 1],
           x,
-          0.65 + side * 0.045,
+          0.65 + side * (0.045 + drift),
           16,
           compact ? 0.034 : 0.067,
           side * 0.3,
@@ -155,18 +174,20 @@ export function world(canvas) {
         at(
           skyLamp,
           0.5 + side * (compact ? 0.39 : 0.29),
-          0.31 + side * 0.035,
+          0.31 + side * 0.035 + 0.012 * Math.sin(skyTime * 0.82 + side),
           19,
           compact ? 0.017 : 0.03,
+          0,
+          0,
+          0.06 * Math.sin(skyTime + side),
         );
       }
       // Scenery must never hide a distant ring.
       gpu.beginForeground();
       for (const target of flight.rings) {
-        const remaining = target.z - flight.distance;
-        const d = playerDepth + remaining;
-        if (d > 51) break;
-        ring(0, ringHeight(target.y, flight.y, remaining), d, target.radius);
+        const pose = ringPose(target, flight);
+        if (pose.depth > 51) break;
+        ring(0, pose.y, pose.depth, target.radius);
       }
       const y = playerHeight(flight.y);
       const turn = Math.min(1, age / 0.52);
@@ -237,18 +258,18 @@ export function world(canvas) {
         );
       }
     }
-    // Fade at the crossing instead of expanding the hoop past the entire screen.
+    // Draw the transparent hoop after all opaque geometry.
     if (flight && passed) {
-      const opacity = 1 - (age - passed.start) / 0.18;
-      if (opacity > 0) ring(0, passed.y, playerDepth, passed.radius, 0, 0, 0, opacity);
+      const pose = ringPose(passed, flight);
+      if (pose.opacity > 0) ring(0, pose.y, pose.depth, passed.radius, 0, 0, 0, pose.opacity);
       else passed = null;
     }
   }
   return {
     draw,
     burst,
-    pass(target, effect, age, playerY) {
-      passed = { y: ringHeight(target.y, playerY, 0), radius: target.radius, start: age };
+    pass(target, effect, age) {
+      passed = target;
       if (effect) celebration = { effect, start: age };
     },
     reset() {

@@ -1,7 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { playerHeight, renderScale, ringHeight } from "./world.js";
+import { playerHeight, renderScale, ringHeight, ringPose } from "./world.js";
 import { BODY, SPACING } from "./flight.js";
+
+test("a cleared hoop keeps approaching at course speed while fading", () => {
+  const target = { z: 11, y: 1 };
+  const pose = (delta) => ringPose(target, { distance: target.z + delta, y: 0.5 });
+  const crossing = pose(0);
+  assert.equal(crossing.opacity, 1);
+  for (const speed of [8, 14]) {
+    const step = speed / 60;
+    const before = pose(-step);
+    const after = pose(step);
+    assert.ok(Math.abs(before.depth - crossing.depth - step) < 1e-10);
+    assert.ok(Math.abs(crossing.depth - after.depth - step) < 1e-10);
+    assert.equal(after.y, crossing.y);
+    assert.ok(after.opacity < 1 && after.opacity > 0.5);
+  }
+  assert.equal(pose(1.5).opacity, 0.5);
+  assert.equal(pose(3).opacity, 0);
+  assert.equal(pose(4).opacity, 0);
+});
 
 test("the visible gap at the scoring plane matches the hitbox at every altitude", () => {
   for (const radius of [2.05, 1.35]) {

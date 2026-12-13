@@ -123,7 +123,7 @@ function run(scene) {
   function scored(target) {
     const n = flight.state.score;
     const effect = milestone(n);
-    scene.pass(target, reduced ? null : effect, age, flight.state.y);
+    scene.pass(target, reduced ? null : effect, age);
     const score = byId("score");
     score.textContent = n;
     if (effect) {
@@ -220,7 +220,7 @@ function run(scene) {
     const elapsed = mode === "playing" || (mode === "home" && !reduced) ? dt : 0;
     time += elapsed;
     if (elapsed || redraw) {
-      scene.draw(time, elapsed, flight?.state, age);
+      scene.draw(time, elapsed, flight?.state, age, reduced);
       redraw = false;
     }
     if (mode === "playing") {
