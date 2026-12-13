@@ -1,7 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { playerHeight, renderScale, ringHeight, ringPose } from "./world.js";
+import { playerHeight, renderScale, ringHeight, ringPose, sceneryPose } from "./world.js";
 import { BODY, SPACING } from "./flight.js";
+
+test("nearby scenery grows and moves outwards faster than distant scenery", () => {
+  const far = sceneryPose(0, 32);
+  const mid = sceneryPose(8, 32);
+  const near = sceneryPose(16, 32);
+  assert.ok(far.size < mid.size && mid.size < near.size);
+  assert.ok(near.zoom - mid.zoom > mid.zoom - far.zoom);
+});
+
+test("passing scenery reappears gradually in the distance", () => {
+  const edge = sceneryPose(11, 15);
+  const horizon = sceneryPose(11.01, 15);
+  assert.equal(edge.depth, 4);
+  assert.ok(horizon.depth > 43 && horizon.size < 0.001);
+  assert.deepEqual(sceneryPose(40, 15), sceneryPose(0, 15));
+});
 
 test("a cleared hoop keeps approaching at course speed while fading", () => {
   const target = { z: 11, y: 1 };

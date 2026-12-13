@@ -36,6 +36,17 @@ export function ringPose(target, flight) {
   };
 }
 
+// Recycle scenery only after it has left the viewport. At the far end it
+// emerges gradually from the haze, then grows faster as it gets closer.
+export function sceneryPose(distance, startDepth) {
+  const near = 4;
+  const cycle = 40;
+  const depth = near + ((startDepth - near + cycle - (distance % cycle)) % cycle);
+  const zoom = 16 / depth;
+  const reveal = Math.min(1, (near + cycle - depth) / 7);
+  return { depth, zoom, size: zoom * reveal };
+}
+
 export function world(canvas) {
   const gpu = renderer(canvas);
   if (!gpu) return null;
@@ -159,27 +170,40 @@ export function world(canvas) {
         if (!compact) at(lamp, 0.5 + side * 0.325, 0.163 - side * 0.02, 13, 0.037, 0, 0, -sway);
       }
     } else {
-      // Anchor the scenery to the viewport, independent of speed and flaps.
-      for (const side of [-1, 1]) {
-        const x = 0.5 + side * (compact ? 0.47 : 0.37);
+      // Project the passing scenery away from the flight path. Only forward
+      // distance drives parallax, so a flap never moves the background.
+      const distance = reducedMotion ? 0 : flight.distance;
+      for (let i = 0; i < 4; i++) {
+        const side = i % 2 ? 1 : -1;
+        const row = i >> 1;
+        const island = sceneryPose(distance * 0.72, 15 + row * 20 + (side > 0 ? 6 : 0));
         at(
-          islands[side + 1],
-          x,
-          0.65 + side * (0.045 + drift),
-          16,
-          compact ? 0.034 : 0.067,
+          islands[(i * 2) % 3],
+          0.5 + side * (0.12 + 0.27 * island.zoom),
+          0.47 + (0.21 + 0.025 * side) * island.zoom + side * drift,
+          island.depth,
+          Math.min(0.058, aspect * 0.062) * island.size,
           side * 0.3,
           0.15,
         );
+        const light = sceneryPose(distance * 0.85, 13 + row * 20 + (side < 0 ? 9 : 0));
         at(
           skyLamp,
-          0.5 + side * (compact ? 0.39 : 0.29),
-          0.31 + side * 0.035 + 0.012 * Math.sin(skyTime * 0.82 + side),
-          19,
-          compact ? 0.017 : 0.03,
+          0.5 + side * (0.1 + 0.21 * light.zoom),
+          0.47 - (0.14 + 0.023 * side) * light.zoom + 0.009 * Math.sin(skyTime * 0.82 + side),
+          light.depth,
+          Math.min(0.028, aspect * 0.035) * light.size,
           0,
           0,
           0.06 * Math.sin(skyTime + side),
+        );
+        const cloud = sceneryPose(distance * 0.52, 11 + row * 20 + (side > 0 ? 10 : 0));
+        at(
+          clouds[i % 3],
+          0.5 + side * (0.1 + 0.29 * cloud.zoom),
+          0.47 + 0.38 * cloud.zoom,
+          cloud.depth,
+          Math.min(0.095, aspect * 0.115) * cloud.size,
         );
       }
       // Scenery must never hide a distant ring.
