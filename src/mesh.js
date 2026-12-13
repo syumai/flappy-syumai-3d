@@ -125,6 +125,7 @@ in vec3 rgb;
 in vec3 n;
 in float depth;
 in float shine;
+uniform float opacity;
 out vec4 frag;
 void main(){
   vec3 normal=normalize(n);
@@ -139,7 +140,7 @@ void main(){
   c+=shine*.15*pow(max(0.,light),8.);
   float fog=smoothstep(10.,58.,depth);
   c=mix(c,vec3(.72,.92,1.),fog*.95);
-  frag=vec4(c,1.);
+  frag=vec4(c*opacity,opacity);
 }`;
 
 export function renderer(canvas) {
@@ -159,6 +160,9 @@ export function renderer(canvas) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const opacity = gl.getUniformLocation(program, "opacity");
+  gl.uniform1f(opacity, 1);
   const view = gl.getUniformLocation(program, "view");
   const placement = gl.getUniformLocation(program, "placement");
   const rotation = gl.getUniformLocation(program, "rotation");
@@ -179,7 +183,7 @@ export function renderer(canvas) {
       gl.vertexAttribPointer(i, i === 2 ? 4 : 3, gl.FLOAT, false, 40, i * 12);
     }
     const count = indices.length;
-    return (x, y, depth, size = 1, yaw = 0, pitch = 0, roll = 0) => {
+    return (x, y, depth, size = 1, yaw = 0, pitch = 0, roll = 0, alpha = 1) => {
       const a = cos(yaw),
         b = sin(yaw),
         c = cos(pitch),
@@ -199,8 +203,19 @@ export function renderer(canvas) {
       ]);
       gl.uniform4f(placement, x, y, -depth, size);
       gl.bindVertexArray(vao);
+      if (alpha < 1) {
+        gl.enable(gl.BLEND);
+        gl.uniform1f(opacity, alpha);
+      }
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+      if (alpha < 1) {
+        gl.disable(gl.BLEND);
+        gl.uniform1f(opacity, 1);
+      }
     };
   }
-  return { begin, model };
+  function beginForeground() {
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+  }
+  return { begin, beginForeground, model };
 }

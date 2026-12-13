@@ -1,6 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderScale } from "./world.js";
+import { playerHeight, renderScale, ringHeight } from "./world.js";
+import { BODY, SPACING } from "./flight.js";
+
+test("the visible gap at the scoring plane matches the hitbox at every altitude", () => {
+  for (const radius of [2.05, 1.35]) {
+    for (const target of [-1.9, 0, 1.9]) {
+      for (const delta of [-radius + BODY, 0, radius - BODY]) {
+        const y = target + delta;
+        const gap = playerHeight(y) - ringHeight(target, y, 0);
+        assert.ok(Math.abs(gap - delta) < 1e-10);
+      }
+    }
+  }
+});
+
+test("flaps cannot move distant rings", () => {
+  for (const remaining of [SPACING, SPACING * 2, SPACING * 3]) {
+    assert.equal(ringHeight(1, -2, remaining), ringHeight(1, 2, remaining));
+  }
+});
 
 test("phone rendering uses up to 3x in both orientations", () => {
   for (const [w, h] of [

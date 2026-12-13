@@ -123,7 +123,7 @@ function run(scene) {
   function scored(target) {
     const n = flight.state.score;
     const effect = milestone(n);
-    scene.pass(target, reduced ? null : effect, age);
+    scene.pass(target, reduced ? null : effect, age, flight.state.y);
     const score = byId("score");
     score.textContent = n;
     if (effect) {

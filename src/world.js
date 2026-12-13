@@ -1,7 +1,7 @@
 import { syumai } from "./syumai.js";
 import { mesh, renderer, TAU } from "./mesh.js";
 import * as models from "./models.js";
-import { BODY } from "./flight.js";
+import { BODY, SPACING } from "./flight.js";
 import { drawMilestone } from "./milestones.js";
 
 export function renderScale(width, height, pixelRatio) {
@@ -9,6 +9,20 @@ export function renderScale(width, height, pixelRatio) {
   const smallScreen = Math.min(width, height) <= 520;
   const pixels = smallScreen ? 3_200_000 : 2_600_000;
   return Math.min(pixelRatio, smallScreen ? 3 : 2, Math.sqrt(pixels / (width * height)));
+}
+
+const playerDepth = 6.7;
+
+// Retain the original vertical travel and relative clearance at the scoring plane.
+// Only the next ring needs to reflect the player's altitude as it approaches.
+export function playerHeight(y) {
+  return y * 0.5 - 1.32;
+}
+
+export function ringHeight(targetY, playerY, remaining) {
+  const t = Math.max(0, 1 - remaining / SPACING);
+  const near = t * t * (3 - 2 * t);
+  return playerHeight(targetY) + (targetY - playerY) * 0.5 * near;
 }
 
 export function world(canvas) {
@@ -68,14 +82,21 @@ export function world(canvas) {
       const k = d / focal;
       fn((u - 0.5) * aspect * k, (0.5 - v - offset * 0.5) * k, d, r * k, yaw, rx, rz);
     }
-    const scroll = flight?.distance ?? 0;
-    const drift = 0.006 * Math.sin(t * 0.56);
+    const drift = title ? 0.006 * Math.sin(t * 0.56) : 0;
     for (let i = 0; i < 12; i++) {
       const side = i % 2 ? 1 : -1;
       const row = Math.floor(i / 2);
       const h = 0.53 + 0.037 * row + 0.081 * Math.sin(57 * i + 2);
-      const x = 0.5 + side * (0.53 - 0.077 * row + 0.032 * Math.sin(t * 0.058 + i));
+      const x = 0.5 + side * (0.53 - 0.077 * row + 0.032 * Math.sin((title ? t * 0.058 : 0) + i));
       at(clouds[i % 3], x, h + drift, 27 + row * 2, 0.061 + 0.023 * Math.cos(5 * i));
+    }
+    // Keep the cloud banks still throughout play.
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1;
+      const r = 0.098 + 0.027 * Math.sin(i);
+      const x = 0.57 - (i >> 1) * 0.126;
+      const y = 0.953 - 0.045 * Math.cos(i * 2.6) - 0.1 * x;
+      at(clouds[i % 3], 0.5 + side * x + drift, y + drift, (title ? 9 : 22) + i * 0.67, r);
     }
     if (title) {
       // Floating temple gardens and pairs of suspended festival lanterns.
@@ -119,55 +140,52 @@ export function world(canvas) {
         if (!compact) at(lamp, 0.5 + side * 0.325, 0.163 - side * 0.02, 13, 0.037, 0, 0, -sway);
       }
     } else {
-      const camera = flight.y * 0.5 + 1.32;
-      const depth = 6.7;
-      // Auto-steer along a winding path. At the player's depth the lateral
-      // offset is always zero, so the only control needed is altitude.
-      const bend = (z) => 2.15 * Math.sin(z / 13);
-      const courseX = (d) => bend(scroll + d - depth) - bend(scroll);
-      for (let i = 0; i < 12; i++) {
-        const d = (i * 6 + 74 - (scroll % 72)) % 72;
-        if (d < 1 || d > 64) continue;
-        const side = i % 2 ? 1 : -1;
-        const x = side * (5.3 + Math.max(0, aspect - 0.7) * 4 + 2 * Math.sin(i * 13.3));
-        islands[i % 3](x + courseX(d), -2.8 - camera + 1.75 * Math.sin(4 * i), d, 1, i, 0.1);
-        skyLamp(
-          -side * 4.2 + courseX(d),
-          3 - camera + Math.cos(i * 7),
-          d,
-          0.45,
-          i,
-          0,
-          0.06 * Math.sin(t + i),
+      // Anchor the scenery to the viewport, independent of speed and flaps.
+      for (const side of [-1, 1]) {
+        const x = 0.5 + side * (compact ? 0.47 : 0.37);
+        at(
+          islands[side + 1],
+          x,
+          0.65 + side * 0.045,
+          16,
+          compact ? 0.034 : 0.067,
+          side * 0.3,
+          0.15,
+        );
+        at(
+          skyLamp,
+          0.5 + side * (compact ? 0.39 : 0.29),
+          0.31 + side * 0.035,
+          19,
+          compact ? 0.017 : 0.03,
         );
       }
-      if (passed) {
-        const d = depth + passed.z - scroll;
-        if (d > 0.1) ring(courseX(d), passed.y - camera, d, passed.radius, 0, 0, t * 0.25);
-      }
+      // Scenery must never hide a distant ring.
+      gpu.beginForeground();
       for (const target of flight.rings) {
-        const d = depth + target.z - scroll;
+        const remaining = target.z - flight.distance;
+        const d = playerDepth + remaining;
         if (d > 51) break;
-        ring(courseX(d), target.y - camera, d, target.radius, 0, 0, t * 0.25);
+        ring(0, ringHeight(target.y, flight.y, remaining), d, target.radius);
       }
-      const y = flight.y - camera;
+      const y = playerHeight(flight.y);
       const turn = Math.min(1, age / 0.52);
       hero(
         0,
         y,
-        depth,
+        playerDepth,
         BODY,
-        0.24 + Math.PI * turn * turn * (3 - 2 * turn) - 0.16 * Math.cos(scroll / 13),
+        0.24 + Math.PI * turn * turn * (3 - 2 * turn),
         0.21 - flight.velocity * 0.033,
-        0.04 * Math.sin(t * 4) - 0.18 * Math.cos(scroll / 13),
+        0.04 * Math.sin(t * 4),
       );
       particles = particles.filter((p) => (p.age += dt) < p.life);
       for (const p of particles) {
         const f = p.age / p.life;
         bubble(
           p.vx * p.age,
-          p.y - camera + p.vy * p.age - 0.28,
-          depth - 0.12 - p.age * 3,
+          y + (p.y - flight.y) + p.vy * p.age - 0.28,
+          playerDepth - 0.12 - p.age * 3,
           (1 - f) * 0.145,
         );
       }
@@ -176,18 +194,6 @@ export function world(canvas) {
         if (elapsed < 1.65) drawMilestone(at, star, sparks, aspect, elapsed, celebration.effect);
         else celebration = null;
       }
-    }
-    // Billowing cloud banks, with a clear lane in the middle.
-    for (let i = 0; i < 10; i++) {
-      const side = i % 2 ? 1 : -1;
-      const d = title ? 9 + i * 0.67 : (i * 4 + 42 - (scroll % 40)) % 40;
-      if (d < 1) continue;
-      const r = title ? 0.098 + 0.027 * Math.sin(i) : 1.65 / d;
-      const x = title ? 0.57 - (i >> 1) * 0.126 : 0.06 + (r * 4.4) / aspect;
-      const y = title
-        ? 0.953 - 0.045 * Math.cos(i * 2.6) - 0.1 * x
-        : 0.72 + 0.15 * Math.cos(i * 1.9) + r;
-      at(clouds[i % 3], 0.5 + side * x + drift, y + drift, d, r);
     }
     if (title) {
       for (let i = 0; i < 7; i++)
@@ -231,12 +237,18 @@ export function world(canvas) {
         );
       }
     }
+    // Fade at the crossing instead of expanding the hoop past the entire screen.
+    if (flight && passed) {
+      const opacity = 1 - (age - passed.start) / 0.18;
+      if (opacity > 0) ring(0, passed.y, playerDepth, passed.radius, 0, 0, 0, opacity);
+      else passed = null;
+    }
   }
   return {
     draw,
     burst,
-    pass(target, effect, age) {
-      passed = target;
+    pass(target, effect, age, playerY) {
+      passed = { y: ringHeight(target.y, playerY, 0), radius: target.radius, start: age };
       if (effect) celebration = { effect, start: age };
     },
     reset() {
