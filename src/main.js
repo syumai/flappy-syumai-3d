@@ -2,6 +2,7 @@ import { shareUrl } from "./share.js";
 import { createFlight, LIMIT } from "./flight.js";
 import { world } from "./world.js";
 import { milestone } from "./milestones.js";
+import { views } from "./camera.js";
 
 const byId = (id) => document.getElementById(id);
 const surface = document.querySelector("canvas");
@@ -34,6 +35,36 @@ function run(scene) {
   let sound = setting("sound") !== "false",
     audio;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const savedView = setting("view");
+  let view = views.includes(savedView) ? savedView : "front";
+  const preview = createFlight(() => 0.5).state;
+  preview.distance = 4;
+  function selectView(next) {
+    view = next;
+    for (const name of views) {
+      byId("view-" + name).setAttribute("aria-pressed", String(view === name));
+    }
+    const label = "視点を変更（現在は" + byId("view-" + view).textContent + "）";
+    byId("camera").setAttribute("aria-label", label);
+    byId("camera").title = label + " [V]";
+    redraw = true;
+  }
+  selectView(view);
+  for (const name of views) {
+    byId("view-" + name).onclick = () => selectView(name);
+  }
+  function openViews() {
+    if (!flight) scene.reset();
+    show("views");
+    byId("view-" + view).focus({ preventScroll: true });
+  }
+  function closeViews() {
+    setting("view", view);
+    show(flight ? "playing" : "home");
+    if (!flight) byId("camera").focus({ preventScroll: true });
+  }
+  byId("camera").onclick = openViews;
+  byId("view-done").onclick = closeViews;
   for (let i = 0; i < 32; i++) {
     const x = (i * 37 + 4) % 98;
     if (Math.abs(x - 50) < 17) continue;
@@ -75,10 +106,12 @@ function run(scene) {
     byId("stop").hidden = !playing;
     byId("help").hidden = !home;
     byId("best").textContent = best;
-    byId("overlay").hidden = home || playing;
+    byId("views").hidden = mode !== "views";
+    document.querySelector("header").hidden = mode === "views";
+    byId("overlay").hidden = home || playing || mode === "views";
     document.querySelector("header").inert = !byId("overlay").hidden;
     document.activeElement.blur();
-    if (home || playing) return;
+    if (home || playing || mode === "views") return;
     byId("rules").hidden = mode !== "help";
     byId("result").hidden = mode !== "over";
     byId("back").hidden = mode === "help";
@@ -177,6 +210,17 @@ function run(scene) {
   };
   window.addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
+    if (mode === "views") {
+      if (e.code === "Escape" || e.code === "KeyV") closeViews();
+      if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+        e.preventDefault();
+        const step = e.code === "ArrowLeft" ? -1 : 1;
+        selectView(views[(views.indexOf(view) + step + views.length) % views.length]);
+        byId("view-" + view).focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (e.code === "KeyV" && (mode === "home" || mode === "playing")) openViews();
     if (e.code === "Escape") {
       if (mode === "paused" || mode === "help") action();
       else if (mode === "over") home();
@@ -220,7 +264,15 @@ function run(scene) {
     const elapsed = mode === "playing" || (mode === "home" && !reduced) ? dt : 0;
     time += elapsed;
     if (elapsed || redraw) {
-      scene.draw(time, elapsed, flight?.state, age, reduced);
+      const previewing = mode === "views" && !flight;
+      scene.draw(
+        time,
+        elapsed,
+        previewing ? preview : flight?.state,
+        previewing ? 1 : age,
+        reduced,
+        view,
+      );
       redraw = false;
     }
     if (mode === "playing") {

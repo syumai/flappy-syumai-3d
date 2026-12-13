@@ -2,6 +2,29 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { courseHeight, renderScale, ringPose, sceneryPose } from "./world.js";
 import { BODY, SPACING } from "./flight.js";
+import { courseCamera, playerDepth, views } from "./camera.js";
+
+test("every camera lines up the hoop and player at the same scoring plane", () => {
+  const target = { z: 13, y: 1.2, radius: 1.65 };
+  for (const aspect of [390 / 844, 1, 16 / 9, 844 / 390]) {
+    const focal = Math.min(0.98, 0.56 + 0.44 * aspect);
+    for (const view of views) {
+      const camera = courseCamera(view, aspect, focal);
+      const crossing = ringPose(target, target.z, camera);
+      assert.equal(crossing.x, camera.x);
+      assert.equal(crossing.depth, playerDepth);
+      assert.equal(crossing.y, courseHeight(target.y));
+      assert.equal(crossing.opacity, 1);
+      const next = ringPose(target, target.z - SPACING, camera);
+      const x = 0.5 + (next.x * focal) / (aspect * next.depth);
+      assert.ok(x >= 0.5 && x < 0.95);
+      if (view === "front") assert.equal(next.x, crossing.x);
+      else assert.ok(next.x > crossing.x);
+      if (view === "side") assert.equal(next.depth, crossing.depth);
+      else assert.ok(next.depth > crossing.depth);
+    }
+  }
+});
 
 test("nearby scenery grows and moves outwards faster than distant scenery", () => {
   const far = sceneryPose(0, 32);
