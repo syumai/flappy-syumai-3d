@@ -23,16 +23,16 @@ pnpm dev
 | `pnpm run check`        | Vite+ によるフォーマットと lint の確認      |
 | `pnpm build`            | Vite+ で本番用の静的ファイルを dist/ に出力 |
 | `pnpm preview`          | ビルド結果のローカル確認                    |
-| `pnpm run deploy:check` | 本番ビルドと Wrangler のドライラン          |
+| `pnpm run deploy:check` | 本番ビルドと cf deploy のドライラン         |
 
 ## Cloudflare への公開
 
-[wrangler.jsonc](wrangler.jsonc) で Worker 名を `flappy-syumai-3d`、カスタムドメインを `flappy3d.syum.ai` に設定しています。Workers Static Assets で `dist/` だけを配信します。
+[cloudflare.config.ts](cloudflare.config.ts) で Worker 名を `flappy-syumai-3d`、カスタムドメインを `flappy3d.syum.ai` に設定しています。Vite+ でビルドした後、Cloudflare CLI (`cf`) で公開します。cf が内部で使う Wrangler の配信対象を [wrangler.config.ts](wrangler.config.ts) で `dist/` に限定しています。
 
-`syum.ai` ゾーンを管理するアカウントで Wrangler にログインし、対象ホスト名が既存のサービスで使われていないことを確認してください。
+`syum.ai` ゾーンを管理するアカウントで cf にログインし、対象ホスト名が既存のサービスで使われていないことを確認してください。
 
 ```sh
-pnpm exec wrangler login
+pnpm exec cf auth login
 pnpm run deploy:check
 pnpm run deploy
 ```

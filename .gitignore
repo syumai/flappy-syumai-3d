@@ -6,3 +6,4 @@ dist/
 .env*
 .pnpm-store/
 generated_images/
+.cloudflare/
