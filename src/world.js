@@ -2,7 +2,6 @@ import { syumai } from "./syumai.js";
 import { mesh, renderer, TAU } from "./mesh.js";
 import * as models from "./models.js";
 import { BODY } from "./flight.js";
-import { courseCamera, playerDepth } from "./camera.js";
 import { drawMilestone } from "./milestones.js";
 
 export function renderScale(width, height, pixelRatio) {
@@ -12,6 +11,8 @@ export function renderScale(width, height, pixelRatio) {
   return Math.min(pixelRatio, smallScreen ? 3 : 2, Math.sqrt(pixels / (width * height)));
 }
 
+const playerDepth = 6.7;
+
 // Project every altitude from the same fixed viewpoint.
 const altitudeScale = 0.5;
 
@@ -19,17 +20,11 @@ export function courseHeight(y) {
   return y * altitudeScale - 1.32;
 }
 
-export function ringPose(target, distance, camera = courseCamera("front", 1, 1)) {
+export function ringPose(target, distance) {
   const remaining = target.z - distance;
   const fade = Math.max(0, Math.min(1, -remaining / 3));
-  const depth = playerDepth + remaining * camera.dz;
-  const x = camera.x + remaining * camera.dx;
-  // Keep the opening legible when viewed edge-on from the side.
-  const yaw = camera.dz === 0 ? -1.17 - Math.atan2(x, depth) : camera.yaw;
   return {
-    depth,
-    x,
-    yaw,
+    depth: playerDepth + remaining,
     y: courseHeight(target.y),
     // The avatar keeps its size. Scale only the clearance for its center.
     radius: BODY + (target.radius - BODY) * altitudeScale,
@@ -94,16 +89,12 @@ export function world(canvas) {
     }
   }
 
-  function draw(t, dt, flight, age, reducedMotion = false, view = "front") {
+  function draw(t, dt, flight, age, reducedMotion = false) {
     const title = !flight;
     const compact = aspect < 0.95;
     const focal = title ? 1 : Math.min(0.98, 0.56 + 0.44 * aspect);
     const offset = title ? 0 : 0.065;
     gpu.begin(aspect, focal, offset);
-    const camera = courseCamera(view, aspect, focal);
-    function drawRing(pose) {
-      ring(pose.x, pose.y, pose.depth, pose.radius, pose.yaw, 0, 0, pose.opacity);
-    }
     // Screen-space anchors are fractions of the viewport. Object sizes are in screen heights.
     function at(fn, u, v, d, r, yaw = 0, rx = 0, rz = 0) {
       const k = d / focal;
@@ -178,73 +169,54 @@ export function world(canvas) {
       // Project the passing scenery away from the flight path. Only forward
       // distance drives parallax, so a flap never moves the background.
       const distance = reducedMotion ? 0 : flight.distance;
-      if (view === "side") {
-        // Sliding layers with fixed depth for a side-on flight path.
-        for (let i = 0; i < 3; i++) {
-          const islandX = 1.5 - ((distance * 0.057 + i + 0.6) % 3);
-          const lampX = 1.4 - ((distance * 0.072 + i * 0.9 + 0.25) % 2.7);
-          at(islands[i], islandX, 0.74 + i * 0.035, 18, Math.min(0.058, aspect * 0.075), i, 0.15);
-          at(skyLamp, lampX, 0.3 + i * 0.044 + drift, 16, Math.min(0.027, aspect * 0.031));
-        }
-      } else {
-        // In the oblique view distant objects start further to the right.
-        const horizon = (zoom) =>
-          view === "angle" ? 0.5 + 0.17 * (1 - Math.min(zoom, 1.55)) : 0.5;
-        for (let i = 0; i < 4; i++) {
-          const side = i % 2 ? 1 : -1;
-          const row = i >> 1;
-          const island = sceneryPose(distance * 0.72, 15 + row * 20 + (side > 0 ? 6 : 0));
-          at(
-            islands[(i * 2) % 3],
-            horizon(island.zoom) + side * (0.12 + 0.27 * island.zoom),
-            0.47 + (0.21 + 0.025 * side) * island.zoom + side * drift,
-            island.depth,
-            Math.min(0.058, aspect * 0.062) * island.size,
-            side * 0.3,
-            0.15,
-          );
-          const light = sceneryPose(distance * 0.85, 13 + row * 20 + (side < 0 ? 9 : 0));
-          at(
-            skyLamp,
-            horizon(light.zoom) + side * (0.1 + 0.21 * light.zoom),
-            0.47 - (0.14 + 0.023 * side) * light.zoom + 0.009 * Math.sin(skyTime * 0.82 + side),
-            light.depth,
-            Math.min(0.028, aspect * 0.035) * light.size,
-            0,
-            0,
-            0.06 * Math.sin(skyTime + side),
-          );
-          const cloud = sceneryPose(distance * 0.52, 11 + row * 20 + (side > 0 ? 10 : 0));
-          at(
-            clouds[i % 3],
-            horizon(cloud.zoom) + side * (0.1 + 0.29 * cloud.zoom),
-            0.47 + 0.38 * cloud.zoom,
-            cloud.depth,
-            Math.min(0.095, aspect * 0.115) * cloud.size,
-          );
-        }
+      for (let i = 0; i < 4; i++) {
+        const side = i % 2 ? 1 : -1;
+        const row = i >> 1;
+        const island = sceneryPose(distance * 0.72, 15 + row * 20 + (side > 0 ? 6 : 0));
+        at(
+          islands[(i * 2) % 3],
+          0.5 + side * (0.12 + 0.27 * island.zoom),
+          0.47 + (0.21 + 0.025 * side) * island.zoom + side * drift,
+          island.depth,
+          Math.min(0.058, aspect * 0.062) * island.size,
+          side * 0.3,
+          0.15,
+        );
+        const light = sceneryPose(distance * 0.85, 13 + row * 20 + (side < 0 ? 9 : 0));
+        at(
+          skyLamp,
+          0.5 + side * (0.1 + 0.21 * light.zoom),
+          0.47 - (0.14 + 0.023 * side) * light.zoom + 0.009 * Math.sin(skyTime * 0.82 + side),
+          light.depth,
+          Math.min(0.028, aspect * 0.035) * light.size,
+          0,
+          0,
+          0.06 * Math.sin(skyTime + side),
+        );
+        const cloud = sceneryPose(distance * 0.52, 11 + row * 20 + (side > 0 ? 10 : 0));
+        at(
+          clouds[i % 3],
+          0.5 + side * (0.1 + 0.29 * cloud.zoom),
+          0.47 + 0.38 * cloud.zoom,
+          cloud.depth,
+          Math.min(0.095, aspect * 0.115) * cloud.size,
+        );
       }
       // Scenery must never hide a distant ring.
       gpu.beginForeground();
       for (const target of flight.rings) {
-        const pose = ringPose(target, flight.distance, camera);
-        if (
-          pose.depth > 51 ||
-          pose.x - 1.4 * pose.radius > (aspect * (pose.depth + 1.4 * pose.radius)) / (2 * focal)
-        )
-          break;
-        drawRing(pose);
+        const pose = ringPose(target, flight.distance);
+        if (pose.depth > 51) break;
+        ring(0, pose.y, pose.depth, pose.radius);
       }
       const y = courseHeight(flight.y);
       const turn = Math.min(1, age / 0.52);
       hero(
-        camera.x,
+        0,
         y,
         playerDepth,
         BODY,
-        view === "front"
-          ? 0.24 + Math.PI * turn * turn * (3 - 2 * turn)
-          : Math.PI + camera.yaw - 0.28,
+        0.24 + Math.PI * turn * turn * (3 - 2 * turn),
         0.21 - flight.velocity * 0.033,
         0.04 * Math.sin(t * 4),
       );
@@ -252,9 +224,9 @@ export function world(canvas) {
       for (const p of particles) {
         const f = p.age / p.life;
         bubble(
-          camera.x + (p.vx + 3 * Math.sin(camera.yaw)) * p.age,
+          p.vx * p.age,
           courseHeight(p.y) + p.vy * p.age - 0.28,
-          playerDepth - 0.12 - p.age * 3 * camera.dz,
+          playerDepth - 0.12 - p.age * 3,
           (1 - f) * 0.145,
         );
       }
@@ -308,8 +280,8 @@ export function world(canvas) {
     }
     // Draw the transparent hoop after all opaque geometry.
     if (flight && passed) {
-      const pose = ringPose(passed, flight.distance, camera);
-      if (pose.opacity > 0) drawRing(pose);
+      const pose = ringPose(passed, flight.distance);
+      if (pose.opacity > 0) ring(0, pose.y, pose.depth, pose.radius, 0, 0, 0, pose.opacity);
       else passed = null;
     }
   }
