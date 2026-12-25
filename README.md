@@ -1,7 +1,7 @@
 # Flappy syumai 3D
 
 - [Play Flappy syumai 3D](https://flappy3d.syum.ai/) in a browser with WebGL 2. Guide a flying dumpling through rings above the clouds.
-- [@tanakaworld](https://github.com/tanakaworld) designed the syumai avatar.
+- [@tanakaworld](https://github.com/tanakaworld) designed the syumai avatar. See [3d.syum.ai](https://3d.syum.ai/) for a 3D view of syumai.
 
 ## How to play
 
