@@ -48,3 +48,7 @@
 - [src/mesh.ts](src/mesh.ts) and [src/world.ts](src/world.ts) build the geometry and render the scene with WebGL 2.
 - [src/syumai.ts](src/syumai.ts) generates the dumpling mesh, including the wrapper folds and recessed facial features. The favicon and home screen icon show the model from the front.
 - [index.html](index.html) defines the social preview and loads [src/main.ts](src/main.ts).
+
+## License
+
+- [MIT License](LICENSE) © 2026 syumai

@@ -1,6 +1,7 @@
 {
   "name": "flappy-syumai-3d",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vp dev",
