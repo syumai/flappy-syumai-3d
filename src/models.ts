@@ -1,4 +1,4 @@
-import { mesh, TAU } from "./mesh.js";
+import { mesh, TAU } from "./mesh";
 const { sin, cos, abs } = Math;
 const gold = 0xffb421,
   yellow = 0xffd32b,
@@ -46,7 +46,7 @@ export function lantern(hanging = true) {
   return m;
 }
 
-export function cloud(seed) {
+export function cloud(seed: number) {
   const m = mesh();
   for (let i = 0; i < 13; i++) {
     const x = (i - 6) * 0.44;
@@ -57,7 +57,7 @@ export function cloud(seed) {
   return m;
 }
 
-export function island(stories) {
+export function island(stories: number) {
   const m = mesh();
   const rock = 0x597794,
     leaf = 0x76cd53;
@@ -209,7 +209,7 @@ export function star() {
 }
 
 // A firework spark and its trailing embers travel along local +X.
-export function spark(color) {
+export function spark(color: number) {
   const m = mesh();
   m.ball(color, 0, 0, 0, 1.6, 0.78, 0.78, 0.4, 10);
   m.ball(0xfff8b2, -2.5, 0, 0, 0.62, 0.48, 0.48, 0.2, 8);

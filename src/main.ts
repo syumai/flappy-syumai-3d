@@ -1,18 +1,19 @@
-import { shareUrl } from "./share.js";
-import { createFlight, LIMIT } from "./flight.js";
-import { world } from "./world.js";
-import { milestone } from "./milestones.js";
+import { shareUrl } from "./share";
+import { createFlight, LIMIT, type Ring } from "./flight";
+import { world } from "./world";
+import { milestone } from "./milestones";
 
-const byId = (id) => document.getElementById(id);
-const surface = document.querySelector("canvas");
+type Mode = "home" | "playing" | "help" | "paused" | "over";
+const byId = (id: string) => document.getElementById(id)!;
+const surface = document.querySelector("canvas")!;
 const scene = world(surface);
 if (scene) run(scene);
 else {
-  document.querySelector("header").hidden = byId("home").hidden = true;
+  document.querySelector("header")!.hidden = byId("home").hidden = true;
   byId("error").hidden = false;
 }
 
-function setting(key, value) {
+function setting(key: string, value?: boolean | number) {
   try {
     if (value === undefined) return localStorage.getItem("syumai3d." + key);
     localStorage.setItem("syumai3d." + key, String(value));
@@ -21,18 +22,18 @@ function setting(key, value) {
   }
 }
 
-function run(scene) {
+function run(scene: NonNullable<ReturnType<typeof world>>) {
   let redraw = true;
-  let mode = "home",
-    flight,
+  let mode: Mode = "home",
+    flight: ReturnType<typeof createFlight> | null = null,
     age = 0,
     time = 0,
     last = 0,
     accumulator = 0;
   let best = Number(setting("best")) || 0;
-  let scoreFlash;
+  let scoreFlash: Animation | undefined;
   let sound = setting("sound") !== "false",
-    audio;
+    audio: AudioContext | undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   for (let i = 0; i < 32; i++) {
     const x = (i * 37 + 4) % 98;
@@ -46,7 +47,7 @@ function run(scene) {
     document.body.classList.toggle("sound", sound);
     byId("audio").setAttribute("aria-pressed", String(sound));
   }
-  function tone(frequency, end, length = 0.12) {
+  function tone(frequency: number, end: number, length = 0.12) {
     if (!sound || !window.AudioContext) return;
     audio ??= new AudioContext();
     if (audio.state === "suspended") void audio.resume();
@@ -63,7 +64,7 @@ function run(scene) {
     osc.stop(at + length);
   }
 
-  function show(next) {
+  function show(next: Mode) {
     mode = next;
     document.body.dataset.mode = next;
     redraw = true;
@@ -74,11 +75,11 @@ function run(scene) {
     byId("hud").hidden = byId("warning").hidden = !playing;
     byId("stop").hidden = !playing;
     byId("help").hidden = !home;
-    byId("best").textContent = best;
+    byId("best").textContent = String(best);
     byId("overlay").hidden = home || playing;
-    document.querySelector("header").inert = !byId("overlay").hidden;
-    document.activeElement.blur();
-    if (home || playing) return;
+    document.querySelector("header")!.inert = !byId("overlay").hidden;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (next === "home" || next === "playing") return;
     byId("rules").hidden = mode !== "help";
     byId("result").hidden = mode !== "over";
     byId("back").hidden = mode === "help";
@@ -86,13 +87,14 @@ function run(scene) {
       help: ["あそびかた", "とじる", null],
       paused: ["ひとやすみ", "つづける", "play"],
       over: ["ゲームオーバー", "もう一度", "again"],
-    }[mode];
+    }[next];
     byId("title").textContent = title;
     byId("action").innerHTML = (icon ? `<svg><use href="#${icon}"/></svg>` : "") + label;
     byId("action").focus({ preventScroll: true });
   }
 
   function flap() {
+    if (!flight) return;
     flight.flap();
     scene.burst(flight.state.y);
     tone(425, 835);
@@ -107,25 +109,23 @@ function run(scene) {
     show("playing");
     flap();
   }
-  function finish() {
-    const { score } = flight.state;
-    byId("share-x").href = shareUrl(score);
-    byId("total").textContent = score;
+  function finish(score: number) {
+    byId("share-x").setAttribute("href", shareUrl(score));
+    byId("total").textContent = String(score);
     byId("record").textContent = score > best ? "NEW BEST!" : "SCORE";
     if (score > best) {
       best = score;
       setting("best", best);
     }
-    byId("high").textContent = best;
+    byId("high").textContent = String(best);
     tone(350, 96, 0.46);
     show("over");
   }
-  function scored(target) {
-    const n = flight.state.score;
+  function scored(target: Ring, n: number) {
     const effect = milestone(n);
     scene.pass(target, reduced ? null : effect, age);
     const score = byId("score");
-    score.textContent = n;
+    score.textContent = String(n);
     if (effect) {
       scoreFlash = score.animate(
         [{ color: "#ffe43c" }, { color: "#ffe43c", offset: 0.7 }, { color: "#fff" }],
@@ -199,10 +199,10 @@ function run(scene) {
   });
   surface.addEventListener("webglcontextrestored", () => location.reload());
 
-  function frame(now) {
+  function frame(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (mode === "playing") {
+    if (mode === "playing" && flight) {
       accumulator += dt;
       const step = 1 / 120;
       while (accumulator >= step) {
@@ -211,10 +211,10 @@ function run(scene) {
         const target = flight.state.rings[0];
         const event = flight.step(step);
         if (flight.state.over) {
-          finish();
+          finish(flight.state.score);
           break;
         }
-        if (event === "pass") scored(target);
+        if (event === "pass") scored(target, flight.state.score);
       }
     }
     const elapsed = mode === "playing" || (mode === "home" && !reduced) ? dt : 0;
@@ -223,10 +223,10 @@ function run(scene) {
       scene.draw(time, elapsed, flight?.state, age, reduced);
       redraw = false;
     }
-    if (mode === "playing") {
+    if (mode === "playing" && flight) {
       const y = flight.state.y;
       const danger = Math.max(0, Math.abs(y) - (LIMIT - 1.5)) / 1.5;
-      byId("warning").style.opacity = danger;
+      byId("warning").style.opacity = String(danger);
       if (danger > 0) byId("warning").style.transform = y > 0 ? "none" : "rotate(180deg)";
     }
     requestAnimationFrame(frame);

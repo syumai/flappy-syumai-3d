@@ -5,15 +5,28 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
+    "start": "vp preview",
     "preview": "vp preview",
-    "test": "node --test src/*.test.js",
+    "test": "vp build && vp test run",
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "typecheck": "vp check --no-fmt --no-lint",
     "check": "vp check",
-    "deploy:check": "vp build && cf deploy ./dist --dry-run",
-    "deploy": "vp build && cf deploy ./dist"
+    "deploy:check": "npm run check && npm test && cf deploy dist --dry-run",
+    "deploy": "vp build && cf deploy dist"
   },
   "devDependencies": {
-    "cf": "1.1.0",
-    "vite-plus": "1.2.0"
+    "@types/node": "26.6.12",
+    "cf": "1.4.0",
+    "typescript": "7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
   },
-  "packageManager": "pnpm@12.26.0"
+  "overrides": {
+    "vite": "$vite",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
+  }
 }

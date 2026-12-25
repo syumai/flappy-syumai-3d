@@ -1,6 +1,6 @@
-import test from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createFlight, BODY, SPACING } from "./flight.js";
+import { createFlight, BODY, SPACING } from "./flight";
 
 test("flapping resets vertical speed and gravity is frame-rate independent", () => {
   for (const hz of [30, 60, 120]) {
@@ -19,7 +19,7 @@ test("center and edge passes both score one point, misses end the run", () => {
     [-2.05 + BODY + 0.01, "pass"],
     [2.05 - BODY - 0.01, "pass"],
     [2.05 - BODY + 0.01, "miss"],
-  ]) {
+  ] as const) {
     const f = createFlight();
     f.state.distance = 10.99;
     f.state.y = offset;

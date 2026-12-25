@@ -1,5 +1,5 @@
 // Work in millimetres on the unrolled wrapper, then wrap into game coordinates.
-import { mesh, TAU } from "./mesh.js";
+import { mesh, TAU } from "./mesh";
 
 const { sin, cos, abs, exp, hypot, max } = Math;
 const skin = 0xf3dfb3,
@@ -9,7 +9,7 @@ const skin = 0xf3dfb3,
 const R = 29.55;
 const folds = [1.02, 1.56, 2.14, 2.78, 3.37, 3.88, 4.48, 5.2];
 
-function wrapper(s, h, inset = 0, ao = 1) {
+function wrapper(s: number, h: number, inset = 0, ao = 1): [number, number, number, number] {
   const t = s / R,
     k = Math.min(h, 41) / 43;
   let crease = 0;
@@ -26,10 +26,10 @@ function wrapper(s, h, inset = 0, ao = 1) {
 
 // Match the original capsule eyes and the smooth intersection of the smile's
 // elliptical lower edge with its flat top. Depth is positive outwards.
-function eye(x, z) {
+function eye(x: number, z: number) {
   return hypot(x, max(0, abs(z) - 2.02)) - 2.12;
 }
-function smile(x, z) {
+function smile(x: number, z: number) {
   const lower = (hypot(x / 14, (z - 5.75) / 9.35) - 1) * 10,
     upper = z - 3.6;
   return max(lower, upper) + max(0, 2.65 - abs(lower - upper)) ** 2 / 10.6;
@@ -59,10 +59,13 @@ const features = [
   { x: 0, z: 15, width: 36, shape: smile, profile: smileDepth, color: mouth },
 ];
 
-function insert(m, { x, z, width, shape, profile, color }) {
+function insert(
+  m: ReturnType<typeof mesh>,
+  { x, z, width, shape, profile, color }: (typeof features)[number],
+) {
   // Each perimeter point shares a vertex position with the 1 mm wrapper grid.
-  const contour = [];
-  function sample(dx, dz) {
+  const contour: { dx: number; dz: number; edge: number }[] = [];
+  function sample(dx: number, dz: number) {
     let lo = 0,
       hi = 1;
     for (let i = 0; i < 22; i++) {
@@ -77,7 +80,7 @@ function insert(m, { x, z, width, shape, profile, color }) {
   for (let i = 0; i < width; i++) sample(width / 2 - i, 6);
   for (let i = 0; i < 12; i++) sample(-width / 2, 6 - i);
   const n = contour.length;
-  const ray = (u) => contour[(Math.round(u * n) + n) % n];
+  const ray = (u: number) => contour[(Math.round(u * n) + n) % n];
   // The wrapper meets the feature at its rim. No hidden wall crosses the recessed mouth.
   m.surface(
     skin,
@@ -131,11 +134,11 @@ export function syumai() {
   ];
   // Reserve the front 36 mm for the inlays and sample the rest of the circumference more coarsely.
   const columns = 180;
-  function arc(i) {
+  function arc(i: number) {
     i = (i + columns) % columns;
     return i <= 36 ? i - 18 : 18 + ((i - 36) * (TAU * R - 36)) / (columns - 36);
   }
-  function opening(i, j) {
+  function opening(i: number, j: number) {
     const s = arc(i) + 0.5,
       h = profile[j][1] + 0.5;
     return features.some((f) => abs(s - f.x) < f.width / 2 && abs(h - f.z) < 6);

@@ -28,7 +28,7 @@ export function createFlight(random = Math.random) {
     if (!state.over) state.velocity = 5.5;
   }
 
-  function step(dt) {
+  function step(dt: number) {
     if (state.over) return;
     state.y += state.velocity * dt - 9 * dt * dt;
     state.velocity -= 18 * dt;
@@ -52,3 +52,6 @@ export function createFlight(random = Math.random) {
 
   return { state, flap, step };
 }
+
+export type FlightState = ReturnType<typeof createFlight>["state"];
+export type Ring = FlightState["rings"][number];

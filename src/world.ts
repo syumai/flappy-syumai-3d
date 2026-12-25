@@ -1,10 +1,10 @@
-import { syumai } from "./syumai.js";
-import { mesh, renderer, TAU } from "./mesh.js";
-import * as models from "./models.js";
-import { BODY } from "./flight.js";
-import { drawMilestone } from "./milestones.js";
+import { syumai } from "./syumai";
+import { mesh, renderer, TAU } from "./mesh";
+import * as models from "./models";
+import { BODY, type FlightState, type Ring } from "./flight";
+import { drawMilestone, type Effect } from "./milestones";
 
-export function renderScale(width, height, pixelRatio) {
+export function renderScale(width: number, height: number, pixelRatio: number) {
   // Use the same budget after rotation. Limit the cost of multisampling on large displays.
   const smallScreen = Math.min(width, height) <= 520;
   const pixels = smallScreen ? 3_200_000 : 2_600_000;
@@ -16,11 +16,11 @@ const playerDepth = 6.7;
 // Project every altitude from the same fixed viewpoint.
 const altitudeScale = 0.5;
 
-export function courseHeight(y) {
+export function courseHeight(y: number) {
   return y * altitudeScale - 1.32;
 }
 
-export function ringPose(target, distance) {
+export function ringPose(target: Ring, distance: number) {
   const remaining = target.z - distance;
   const fade = Math.max(0, Math.min(1, -remaining / 3));
   return {
@@ -34,7 +34,7 @@ export function ringPose(target, distance) {
 
 // Recycle scenery only after it has left the viewport. At the far end it
 // emerges gradually from the haze, then grows faster as it gets closer.
-export function sceneryPose(distance, startDepth) {
+export function sceneryPose(distance: number, startDepth: number) {
   const near = 4;
   const cycle = 40;
   const depth = near + ((startDepth - near + cycle - (distance % cycle)) % cycle);
@@ -43,9 +43,10 @@ export function sceneryPose(distance, startDepth) {
   return { depth, zoom, size: zoom * reveal };
 }
 
-export function world(canvas) {
-  const gpu = renderer(canvas);
-  if (!gpu) return null;
+export function world(canvas: HTMLCanvasElement) {
+  const context = renderer(canvas);
+  if (!context) return null;
+  const gpu = context;
   const { model } = gpu;
   const hero = model(syumai()),
     lamp = model(models.lantern()),
@@ -58,15 +59,13 @@ export function world(canvas) {
   const puff = mesh();
   puff.ball(0xffffff, 0, 0, 0, 1, 1, 1, 0, 12);
   const bubble = model(puff);
-  let aspect,
-    width,
-    height,
-    particles = [],
-    celebration = null,
-    passed = null;
+  let aspect: number;
+  let particles: { age: number; y: number; vx: number; vy: number; life: number }[] = [];
+  let celebration: { effect: Effect; start: number } | null = null;
+  let passed: Ring | null = null;
   function resize() {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
     const scale = renderScale(width, height, window.devicePixelRatio);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
@@ -75,7 +74,7 @@ export function world(canvas) {
   resize();
   window.addEventListener("resize", resize);
 
-  function burst(y) {
+  function burst(y: number) {
     const n = 7;
     for (let i = 0; i < n; i++) {
       const angle = (TAU * i) / n;
@@ -89,14 +88,29 @@ export function world(canvas) {
     }
   }
 
-  function draw(t, dt, flight, age, reducedMotion = false) {
+  function draw(
+    t: number,
+    dt: number,
+    flight: FlightState | undefined,
+    age: number,
+    reducedMotion = false,
+  ) {
     const title = !flight;
     const compact = aspect < 0.95;
     const focal = title ? 1 : Math.min(0.98, 0.56 + 0.44 * aspect);
     const offset = title ? 0 : 0.065;
     gpu.begin(aspect, focal, offset);
     // Screen-space anchors are fractions of the viewport. Object sizes are in screen heights.
-    function at(fn, u, v, d, r, yaw = 0, rx = 0, rz = 0) {
+    function at(
+      fn: typeof hero,
+      u: number,
+      v: number,
+      d: number,
+      r: number,
+      yaw = 0,
+      rx = 0,
+      rz = 0,
+    ) {
       const k = d / focal;
       fn((u - 0.5) * aspect * k, (0.5 - v - offset * 0.5) * k, d, r * k, yaw, rx, rz);
     }
@@ -288,7 +302,7 @@ export function world(canvas) {
   return {
     draw,
     burst,
-    pass(target, effect, age) {
+    pass(target: Ring, effect: Effect | null, age: number) {
       passed = target;
       if (effect) celebration = { effect, start: age };
     },

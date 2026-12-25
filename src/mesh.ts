@@ -2,10 +2,18 @@
 export const TAU = Math.PI * 2;
 const { sin, cos } = Math;
 export function mesh() {
-  const vertices = [],
-    indices = [];
+  const vertices: number[] = [],
+    indices: number[] = [];
   // Sample a parametric surface. The fourth component, if given, is local occlusion.
-  function surface(col, nu, nv, point, shine = 0, wrap = true, skipCell) {
+  function surface(
+    col: number,
+    nu: number,
+    nv: number,
+    point: (u: number, v: number) => [number, number, number, number?],
+    shine = 0,
+    wrap = true,
+    skipCell?: (i: number, j: number) => boolean,
+  ) {
     const base = vertices.length / 10;
     const step = 1 / nu;
     for (let j = 0; j <= nv; j++) {
@@ -54,7 +62,17 @@ export function mesh() {
       }
     }
   }
-  function ball(col, x, y, z, w, h = w, l = w, shine = 0, n = 16) {
+  function ball(
+    col: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h = w,
+    l = w,
+    shine = 0,
+    n = 16,
+  ) {
     surface(
       col,
       n,
@@ -67,7 +85,14 @@ export function mesh() {
       shine,
     );
   }
-  function lathe(col, profile, x = 0, z = 0, n = 24, shine = 0) {
+  function lathe(
+    col: number,
+    profile: [number, number, number?][],
+    x = 0,
+    z = 0,
+    n = 24,
+    shine = 0,
+  ) {
     surface(
       col,
       n,
@@ -79,7 +104,7 @@ export function mesh() {
       shine,
     );
   }
-  function drum(col, y, r, h, x = 0, z = 0, n = 24) {
+  function drum(col: number, y: number, r: number, h: number, x = 0, z = 0, n = 24) {
     const b = Math.min(h * 0.2, r * 0.12);
     lathe(
       col,
@@ -143,21 +168,25 @@ void main(){
   frag=vec4(c*opacity,opacity);
 }`;
 
-export function renderer(canvas) {
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
-  if (!gl) return null;
+export function renderer(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
+  if (!context) return null;
+  const gl = context;
   const program = gl.createProgram();
-  function shader(type, source) {
+  function shader(type: number, source: string) {
     const s = gl.createShader(type);
+    if (!s) throw Error("Failed to create shader");
     gl.shaderSource(s, source);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(s) ?? "Shader compilation failed");
     gl.attachShader(program, s);
   }
   shader(gl.VERTEX_SHADER, vertex);
   shader(gl.FRAGMENT_SHADER, fragment);
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program) ?? "Program link failed");
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -166,12 +195,12 @@ export function renderer(canvas) {
   const view = gl.getUniformLocation(program, "view");
   const placement = gl.getUniformLocation(program, "placement");
   const rotation = gl.getUniformLocation(program, "rotation");
-  function begin(aspect, focal, offset) {
+  function begin(aspect: number, focal: number, offset: number) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform3f(view, (2 * focal) / aspect, 2 * focal, offset);
   }
-  function model({ vertices, indices }) {
+  function model({ vertices, indices }: ReturnType<typeof mesh>) {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -183,7 +212,16 @@ export function renderer(canvas) {
       gl.vertexAttribPointer(i, i === 2 ? 4 : 3, gl.FLOAT, false, 40, i * 12);
     }
     const count = indices.length;
-    return (x, y, depth, size = 1, yaw = 0, pitch = 0, roll = 0, alpha = 1) => {
+    return (
+      x: number,
+      y: number,
+      depth: number,
+      size = 1,
+      yaw = 0,
+      pitch = 0,
+      roll = 0,
+      alpha = 1,
+    ) => {
       const a = cos(yaw),
         b = sin(yaw),
         c = cos(pitch),

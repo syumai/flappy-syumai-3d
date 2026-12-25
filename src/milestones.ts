@@ -1,13 +1,30 @@
-import { TAU } from "./mesh.js";
+import { TAU } from "./mesh";
 
-export function milestone(score) {
+export type Effect = "stars" | "fireworks";
+export function milestone(score: number): Effect | null {
   if (score <= 0 || score % 10 !== 0) return null;
   return score % 100 === 0 ? "fireworks" : "stars";
 }
 
 // Positions use viewport fractions. Scale distances by the shorter side so
 // explosions stay round and clear of the flight path in portrait, too.
-export function drawMilestone(at, star, sparks, aspect, elapsed, effect) {
+export function drawMilestone<T>(
+  at: (
+    model: T,
+    x: number,
+    y: number,
+    depth: number,
+    size: number,
+    yaw: number,
+    pitch: number,
+    roll: number,
+  ) => void,
+  star: T,
+  sparks: T[],
+  aspect: number,
+  elapsed: number,
+  effect: Effect,
+) {
   const unit = Math.min(1, aspect);
   const dx = unit / aspect;
   for (const side of [-1, 1]) {

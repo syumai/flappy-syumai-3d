@@ -105,7 +105,7 @@ button {
   width: var(--round);
   font-family: inherit;
   font-weight: 900;
-  font-size: calc(var(--round)*0.58);
+  font-size: calc(var(--round) * 0.58);
   transition: transform 0.13s;
   pointer-events: auto;
 }
@@ -136,7 +136,7 @@ button svg {
   gap: 0.58em;
   padding: 0 1.07em 0 0.67em;
   font:
-    bold calc(var(--round)*0.285) "Arial Black",
+    bold calc(var(--round) * 0.285) "Arial Black",
     system-ui,
     sans-serif;
   font-weight: 950;
@@ -188,7 +188,7 @@ h1 img {
 .primary {
   --height: clamp(62px, 10vh, 102px);
   height: var(--height);
-  width: calc(var(--height)*3.45);
+  width: calc(var(--height) * 3.45);
   gap: 0.48em;
   background: linear-gradient(#fff471, #ffdf29 55%, #ffc523);
   box-shadow:
@@ -196,7 +196,7 @@ h1 img {
     inset 0 -0.19em #f39b17,
     0 0.13em var(--ink),
     0 0.24em #23528047;
-  font-size: calc(var(--height)*0.395);
+  font-size: calc(var(--height) * 0.395);
   letter-spacing: 0.045em;
   -webkit-text-stroke: 0.039em;
   position: relative;
@@ -303,8 +303,8 @@ h2 {
 }
 .actions .primary {
   --height: min(15vw, 65px);
-  width: calc(var(--height)*3.3);
-  font-size: calc(var(--height)*0.342);
+  width: calc(var(--height) * 3.3);
+  font-size: calc(var(--height) * 0.342);
 }
 #back {
   width: min(14vw, 56px);

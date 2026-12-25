@@ -4,6 +4,6 @@ dist/
 .DS_Store
 .dev.vars*
 .env*
-.pnpm-store/
 generated_images/
 .cloudflare/
+*.tsbuildinfo

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { shareUrl } from "./share.js";
+import { test } from "vite-plus/test";
+import { shareUrl } from "./share";
 
 test("share the current run using the original Flappy syumai X intent", () => {
   for (const score of [0, 42, 1]) {

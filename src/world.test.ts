@@ -1,7 +1,7 @@
-import test from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { courseHeight, renderScale, ringPose, sceneryPose } from "./world.js";
-import { BODY, SPACING } from "./flight.js";
+import { courseHeight, renderScale, ringPose, sceneryPose } from "./world";
+import { BODY, SPACING } from "./flight";
 
 test("nearby scenery grows and moves outwards faster than distant scenery", () => {
   const far = sceneryPose(0, 32);
@@ -21,7 +21,7 @@ test("passing scenery reappears gradually in the distance", () => {
 
 test("a cleared hoop keeps approaching at course speed while fading", () => {
   const target = { z: 11, y: 1, radius: 2.05 };
-  const pose = (delta) => ringPose(target, target.z + delta);
+  const pose = (delta: number) => ringPose(target, target.z + delta);
   const crossing = pose(0);
   assert.equal(crossing.opacity, 1);
   for (const speed of [8, 14]) {
@@ -44,7 +44,8 @@ test("the visible gap at the scoring plane matches the hitbox at every altitude"
       const ring = ringPose({ y, z: 11, radius }, 11);
       for (const side of [-1, 1]) {
         const limit = y + side * (radius - BODY);
-        const gap = (altitude) => Math.abs(courseHeight(altitude) - ring.y) + BODY - ring.radius;
+        const gap = (altitude: number) =>
+          Math.abs(courseHeight(altitude) - ring.y) + BODY - ring.radius;
         assert.ok(Math.abs(gap(limit)) < 1e-10);
         assert.ok(gap(limit - side * 0.01) < 0);
         assert.ok(gap(limit + side * 0.01) > 0);
