@@ -84,6 +84,7 @@ header {
   gap: clamp(8px, 1.45vh, 18px);
 }
 button,
+#language,
 .best {
   display: inline-flex;
   align-items: center;
@@ -441,7 +442,7 @@ h2 {
     sans-serif;
   text-decoration: none;
 }
-#share-x span {
+#share-x span:first-child {
   font-size: 1.35em;
 }
 #share-x:focus-visible {
@@ -481,5 +482,44 @@ h2 {
   #share-x {
     grid-area: 2 / 2 / 4;
     width: min(55vw, 283px);
+  }
+}
+
+#language {
+  pointer-events: auto;
+  cursor: pointer;
+  font:
+    800 clamp(13px, 1.9vh, 17px) system-ui,
+    sans-serif;
+  padding: 0 0.35em 0 0.7em;
+}
+@media (max-width: 480px) {
+  header {
+    gap: 1.7vw;
+  }
+  .best {
+    padding: 0 0.55em;
+    gap: 0.3em;
+  }
+  #language {
+    font-size: 13px;
+  }
+}
+@media (max-width: 390px) {
+  #best-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* Keep the selector clear of the centered logo on square and small landscape screens. */
+@media (min-aspect-ratio: 19/20) and (max-aspect-ratio: 3/2),
+  (orientation: landscape) and (max-width: 760px) {
+  #language {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 12px);
   }
 }

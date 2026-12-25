@@ -1,6 +1,8 @@
-export function shareUrl(score: number) {
+import { messages } from "./messages";
+import type { Locale } from "./locale";
+export function shareUrl(score: number, locale: Locale) {
   const query = new URLSearchParams({
-    text: `Flappy syumai 3Dで${score}点を獲得しました！ #flappysyumai3d`,
+    text: `${messages[locale].post(score)} #flappysyumai3d`,
     url: "https://flappy3d.syum.ai/",
   });
   return `https://twitter.com/intent/tweet?${query}`;

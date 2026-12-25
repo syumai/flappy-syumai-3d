@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#48c6f6" />
     <meta
       name="description"
-      content="湯気でジャンプ！ 空飛ぶシュウマイと一緒に、雲海の上の赤と金の輪をくぐろう。"
+      content="Jump on puffs of steam and fly through red and gold rings above the clouds."
     />
     <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48 64x64" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icon.png?v=2" />
@@ -86,8 +86,14 @@
       <div id="warning" aria-hidden="true" hidden></div>
       <header>
         <div class="best">
-          <svg><use href="#cup" /></svg>BEST <strong id="best">0</strong>
+          <svg><use href="#cup" /></svg><span id="best-label">BEST</span>
+          <strong id="best">0</strong>
         </div>
+        <select id="language" aria-label="Language">
+          <option value="auto" id="auto">Auto</option>
+          <option value="ja" lang="ja">日本語</option>
+          <option value="en" lang="en">English</option>
+        </select>
         <button id="audio" aria-label="効果音" aria-pressed="true">
           <svg viewBox="0 0 24 24">
             <path
@@ -111,9 +117,9 @@
         <h1><img src="/logo.svg" alt="Flappy syumai 3D" /></h1>
         <div class="start">
           <button class="primary" id="start">
-            <svg><use href="#play" /></svg>スタート
+            <svg><use href="#play" /></svg><span id="start-label"></span>
           </button>
-          <p>タップ または <kbd>SPACE</kbd> でジャンプ</p>
+          <p><span id="before-key"></span> <kbd>SPACE</kbd> <span id="after-key"></span></p>
         </div>
       </section>
       <div id="hud" hidden>
@@ -124,17 +130,17 @@
         <section class="panel" role="dialog" aria-modal="true" aria-labelledby="title">
           <h2 id="title"></h2>
           <div id="rules" hidden>
-            <p>タップかスペースキーでジャンプ！<br />高さを合わせて輪をくぐろう。</p>
-            <p>輪を1つくぐるごとに <b>＋1点</b>！</p>
-            <p>輪を外したり、空の上や雲の下に<br />飛び出したりするとゲーム終了。</p>
+            <p id="jump"></p>
+            <p><b id="point"></b></p>
+            <p id="miss"></p>
           </div>
           <div id="result" hidden>
             <span id="record">SCORE</span>
             <strong id="total">0</strong>
-            <p class="stats">BEST <b id="high"></b></p>
-            <p class="share-label">スコアをシェアしよう</p>
+            <p class="stats"><span id="high-label">BEST</span> <b id="high"></b></p>
+            <p class="share-label" id="prompt"></p>
             <a id="share-x" target="_blank" rel="noopener noreferrer">
-              <span aria-hidden="true">𝕏</span> #flappysyumai3d でシェア
+              <span aria-hidden="true">𝕏</span> <span id="share-label"></span>
             </a>
           </div>
           <div class="actions">
@@ -148,7 +154,10 @@
       <p id="error" hidden>
         ゲームの表示には WebGL 2 が必要です。<br />ブラウザの設定をご確認ください。
       </p>
-      <noscript>プレイするには JavaScript を有効にしてください。</noscript>
+      <noscript
+        >Enable JavaScript to play.
+        <span lang="ja">プレイするには JavaScript を有効にしてください。</span></noscript
+      >
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

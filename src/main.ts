@@ -1,3 +1,5 @@
+import { setupLanguage, type Locale } from "./locale";
+import { messages } from "./messages";
 import { shareUrl } from "./share";
 import { createFlight, LIMIT, type Ring } from "./flight";
 import { world } from "./world";
@@ -6,11 +8,30 @@ import { milestone } from "./milestones";
 type Mode = "home" | "playing" | "help" | "paused" | "over";
 const byId = (id: string) => document.getElementById(id)!;
 const surface = document.querySelector("canvas")!;
+const language = document.querySelector<HTMLSelectElement>("#language")!;
 const scene = world(surface);
 if (scene) run(scene);
 else {
   document.querySelector("header")!.hidden = byId("home").hidden = true;
+  setupLanguage(language, applyLanguage);
   byId("error").hidden = false;
+}
+
+function applyLanguage(locale: Locale) {
+  const text = messages[locale];
+  document.querySelector('meta[name="description"]')!.setAttribute("content", text.description);
+  surface.setAttribute("aria-label", text.game);
+  for (const id of ["audio", "help", "stop", "back", "language"] as const) {
+    byId(id).setAttribute("aria-label", text[id]);
+  }
+  for (const id of ["auto", "jump", "point", "miss", "prompt", "error"] as const) {
+    byId(id).textContent = text[id];
+  }
+  byId("start-label").textContent = text.start;
+  byId("before-key").textContent = text.beforeKey;
+  byId("after-key").textContent = text.afterKey;
+  byId("best-label").textContent = byId("high-label").textContent = text.best;
+  byId("share-label").textContent = text.share;
 }
 
 function setting(key: string, value?: boolean | number) {
@@ -23,6 +44,8 @@ function setting(key: string, value?: boolean | number) {
 }
 
 function run(scene: NonNullable<ReturnType<typeof world>>) {
+  let locale: Locale = "en";
+  let newBest = false;
   let redraw = true;
   let mode: Mode = "home",
     flight: ReturnType<typeof createFlight> | null = null,
@@ -83,14 +106,23 @@ function run(scene: NonNullable<ReturnType<typeof world>>) {
     byId("rules").hidden = mode !== "help";
     byId("result").hidden = mode !== "over";
     byId("back").hidden = mode === "help";
+    updateDialog(next);
+    byId("action").focus({ preventScroll: true });
+  }
+
+  function updateDialog(next: "help" | "paused" | "over") {
+    const text = messages[locale];
+    if (next === "over" && flight) {
+      byId("share-x").setAttribute("href", shareUrl(flight.state.score, locale));
+      byId("record").textContent = newBest ? text.record : text.score;
+    }
     const [title, label, icon] = {
-      help: ["あそびかた", "とじる", null],
-      paused: ["ひとやすみ", "つづける", "play"],
-      over: ["ゲームオーバー", "もう一度", "again"],
+      help: [text.help, text.close, null],
+      paused: [text.paused, text.resume, "play"],
+      over: [text.over, text.retry, "again"],
     }[next];
     byId("title").textContent = title;
     byId("action").innerHTML = (icon ? `<svg><use href="#${icon}"/></svg>` : "") + label;
-    byId("action").focus({ preventScroll: true });
   }
 
   function flap() {
@@ -110,10 +142,9 @@ function run(scene: NonNullable<ReturnType<typeof world>>) {
     flap();
   }
   function finish(score: number) {
-    byId("share-x").setAttribute("href", shareUrl(score));
+    newBest = score > best;
     byId("total").textContent = String(score);
-    byId("record").textContent = score > best ? "NEW BEST!" : "SCORE";
-    if (score > best) {
+    if (newBest) {
       best = score;
       setting("best", best);
     }
@@ -176,6 +207,7 @@ function run(scene: NonNullable<ReturnType<typeof world>>) {
     if (e.isPrimary && e.button === 0 && (mode === "playing" || mode === "home")) action();
   };
   window.addEventListener("keydown", (e) => {
+    if (e.target === language) return;
     if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
     if (e.code === "Escape") {
       if (mode === "paused" || mode === "help") action();
@@ -233,6 +265,11 @@ function run(scene: NonNullable<ReturnType<typeof world>>) {
   }
   window.addEventListener("resize", () => {
     redraw = true;
+  });
+  setupLanguage(language, (selected) => {
+    locale = selected;
+    applyLanguage(locale);
+    if (mode !== "playing" && mode !== "home") updateDialog(mode);
   });
   updateSound();
   home();
